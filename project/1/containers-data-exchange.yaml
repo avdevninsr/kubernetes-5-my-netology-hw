@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-exchange
+  labels:
+    app: data-exchange
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: data-exchange
+  template:
+    metadata:
+      labels:
+        app: data-exchange
+    spec:
+      volumes:
+        - name: shared-data
+          emptyDir: {}
+      containers:
+        - name: busybox
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                echo "$(date '+%Y-%m-%d %H:%M:%S') - hello from busybox" >> /shared/data.txt
+                sleep 5
+              done
+          volumeMounts:
+            - name: shared-data
+              mountPath: /shared
+        - name: multitool
+          image: wbitt/network-multitool
+          env:
+            - name: HTTP_PORT
+              value: "18080"
+            - name: HTTPS_PORT
+              value: "18440"
+          ports:
+            - name: http-custom
+              containerPort: 18080
+              hostPort: 18080
+              hostIP: 0.0.0.0
+              protocol: TCP
+          volumeMounts:
+            - name: shared-data
+              mountPath: /shared
